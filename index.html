@@ -31,6 +31,18 @@
 .announce-text small{color:#435b65;font-size:.9rem;line-height:1.4}
 .announce-arrow{font-size:1.12rem;line-height:1;color:#2c6366;flex-shrink:0}
 @media(max-width:750px){.hero-contact{margin-top:6px;font-size:.83rem}.hero .name,.hero .purpose,.hero-contact{overflow-wrap:anywhere}.hero>div{min-width:0}.announcements{padding:10px 12px;margin-bottom:10px}.announce-text{gap:3px;flex-direction:column}.announce-text strong{font-size:.9rem}.announce-text small{font-size:.85rem}}
+
+/* Phone header: the domain and contact have the entire width, while the
+   crest sits alongside the name and description rather than restricting the title. */
+@media(max-width:750px){
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) clamp(76px,24vw,110px);grid-template-rows:auto auto auto auto;gap:6px 12px;align-items:center;min-height:0;padding:16px}
+  .hero>div{display:contents}
+  .hero h1{grid-column:1 / -1;grid-row:1;font-size:clamp(1.15rem,7.2vw,2.35rem);line-height:1.08;overflow-wrap:normal;white-space:nowrap;margin-bottom:3px}
+  .hero .name{grid-column:1;grid-row:2;margin:0;align-self:end}
+  .hero .purpose{grid-column:1;grid-row:3;margin:0;align-self:start}
+  .hero .crest{grid-column:2;grid-row:2 / 4;width:100%;height:110px;margin:0;align-self:center;justify-self:center}
+  .hero-contact{grid-column:1 / -1;grid-row:4;margin:0;overflow-wrap:anywhere}
+}
 </style></head>
 <body>
 <div class="site">
