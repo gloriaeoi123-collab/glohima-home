@@ -22,6 +22,8 @@
 @media(max-width:1120px){.workspace{grid-template-columns:195px minmax(0,1fr)}.preview-panel{grid-column:2;position:static}.preview-stage{height:680px}.nav-panel{grid-row:1 / 3}}
 @media(max-width:700px){.masthead{padding:15px 13px}.statusbar{padding:8px 13px}.workspace{display:flex;flex-direction:column;padding:10px;gap:10px}.panel{width:100%}.nav-panel{position:static}.nav-content{display:flex;flex-wrap:wrap;gap:4px;padding:8px}.nav-content button{width:auto;margin:0;font-size:.8rem;min-height:32px;max-width:100%;border-color:#dbe4df}.nav-label{width:100%;margin:7px 3px 2px}.nav-content .divider{display:none}.nav-content .add-section{margin-top:0}.preview-stage{height:550px}.help{padding:0 10px}.edit-body{padding:10px}.actions{width:100%}.actions button{font-size:.82rem}.statusbar .status-note{display:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+.insert-gap{display:flex;align-items:center;gap:8px;min-height:22px;margin:-3px 0}.insert-gap::before,.insert-gap::after{content:"";flex:1;border-top:1px dashed #c4d4d0}.insert-gap .insert-action{background:#f3f8f6;border:1px solid #aac2b9;color:#244f48;font-size:.78rem;padding:4px 10px;min-height:26px;border-radius:20px;white-space:nowrap}.insert-gap .insert-action:hover{background:#dcece6;border-color:#789f91}.insert-gap .insert-action:focus-visible{outline:2px solid #487e72;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -206,11 +208,30 @@
     controls.append(button('Remove',()=>{if(confirm('Remove “'+titleOf(el)+'” from this homepage?'))mutate(()=>el.remove());},'small danger'));
     append(card,head,fields,controls);return card;
   }
+  let focusInsertedEntry=null;
+  function insertionGap(parent,before,makeItem,label){
+    const row=make('div','insert-gap');
+    row.append(button('+ Insert '+label+' here',()=>mutate(()=>{
+      const item=makeItem();focusInsertedEntry=item;
+      if(before)parent.insertBefore(item,before);else parent.append(item);
+    }),'insert-action',false,'Insert '+label+' '+(before?'before the next item':'at the end')));
+    return row;
+  }
+  function focusNewEntry(card,entry){
+    if(focusInsertedEntry!==entry)return;
+    focusInsertedEntry=null;
+    requestAnimationFrame(()=>{const input=card.querySelector('input');if(input&&input.isConnected){input.focus();input.select();}});
+  }
   function entryList(parent,{description=true,placeholder=true,caption='Entries'}={}){
     const g=group(caption,toolsRow(button('+ Add link',()=>mutate(()=>parent.append(newEntry())),'small'),placeholder?button('+ Coming soon',()=>mutate(()=>parent.append(newEntry('New resource','','Coming soon','placeholder'))),'small'):null));
     const entries=direct(parent,'.entry');
     if(!entries.length)g.inside.append(make('p','empty','No items yet. Add a link or a coming-soon item.'));
-    entries.forEach((entry,i)=>g.inside.append(entryCard(entry,parent,i,description,placeholder)));
+    entries.forEach((entry,i)=>{
+      g.inside.append(insertionGap(parent,entry,()=>newEntry(),'link'));
+      const card=entryCard(entry,parent,i,description,placeholder);
+      g.inside.append(card);focusNewEntry(card,entry);
+    });
+    if(entries.length)g.inside.append(insertionGap(parent,null,()=>newEntry(),'link'));
     return g.wrapper;
   }
   function renderHeader(){
@@ -233,13 +254,15 @@
     heading.textContent='Frequently visited';subtitle.textContent='Shortcuts at the top of the homepage';
     const quick=q('.quick'),label=q('.quick-title',quick),g=group('Shortcut heading');g.inside.append(field('Heading',label.textContent,v=>label.textContent=v));
     const list=group('Shortcuts',toolsRow(button('+ Add shortcut',()=>mutate(()=>quick.append(newQuick())),'small')));
-    direct(quick,'a').forEach((a,i)=>{
+    const shortcuts=direct(quick,'a');shortcuts.forEach((a,i)=>{
+      list.inside.append(insertionGap(quick,a,newQuick,'shortcut'));
       const card=make('div','entry-card'),title=firstText(a),controls=moveControls(a,quick,'a',title);
       controls.append(button('Remove',()=>{if(confirm('Remove this shortcut?'))mutate(()=>a.remove());},'small danger'));
       append(card,make('span','entry-no','Shortcut '+(i+1)),field('Title',title,v=>rewriteText(a,v+' ')),field('Link address',a.getAttribute('href')||'',v=>a.setAttribute('href',v.trim()),{url:true}),controls);
-      list.inside.append(card);
+      list.inside.append(card);focusNewEntry(card,a);
     });
-    if(!direct(quick,'a').length)list.inside.append(make('p','empty','No shortcuts yet.'));
+    if(shortcuts.length)list.inside.append(insertionGap(quick,null,newQuick,'shortcut'));
+    if(!shortcuts.length)list.inside.append(make('p','empty','No shortcuts yet.'));
     append(body,g.wrapper,list.wrapper);
   }
   function addSection(){
